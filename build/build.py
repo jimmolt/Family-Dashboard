@@ -251,7 +251,9 @@ def main():
             names.append(name)
         print(f"photos: {len(names)}")
         events, errors = step("family calendars", build_family, ([], ["all feeds"]))
-        private = {"events": events, "errors": errors, "photos": names}
+        people = [{"name": f.get("name", "?"), "color": f.get("color", "#888")}
+                  for f in json.loads(os.environ.get("FAMILY_CALENDARS") or "[]")]
+        private = {"events": events, "errors": errors, "photos": names, "people": people}
         (SITE / "data" / "private.bin").write_bytes(
             encrypt(key, json.dumps(private).encode()))
     else:

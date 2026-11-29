@@ -70,6 +70,10 @@
   .ev .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ev .who { display: inline-block; width: .9vmin; height: .9vmin; border-radius: 50%;
     margin-right: .5vmax; vertical-align: middle; }
+  .legend { display: flex; flex-wrap: wrap; gap: .4vmin 1.4vmin; margin: -.4vmin 0 1vmin;
+    font-size: 1.6vmin; color: var(--dim); }
+  .legend span { display: inline-flex; align-items: center; gap: .6vmin; }
+  .legend i { width: 1.1vmin; height: 1.1vmin; border-radius: 50%; display: inline-block; }
   .ev .where { color: var(--dim); font-size: 1.55vmin; }
   .ev.home .title { color: var(--accent); }
   .empty { color: var(--dim); font-size: 1.9vmin; font-style: italic; }
@@ -118,7 +122,7 @@
       <div class="date" id="date"></div>
     </div>
     <div class="panel a-weather" id="weather"><h2>Weather</h2><div class="empty">Loading…</div></div>
-    <div class="panel grow a-family"><h2>Family calendar</h2><div id="family" class="empty">Loading…</div></div>
+    <div class="panel grow a-family"><h2>Family calendar</h2><div id="legend" class="legend"></div><div id="family" class="empty">Loading…</div></div>
   </div>
 
   <div class="a-photo"></div><!-- the photo shows through here -->
@@ -335,6 +339,8 @@ async function loadPrivate(retried = false) {
   if (!key) return;
   try {
     const p = JSON.parse(new TextDecoder().decode(await decrypt(await get('data/private.bin', 'buf'))));
+    $('legend').innerHTML = (p.people || []).map(x =>
+      `<span><i style="background:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('');
     lastFamily = p.events; renderFamily(p.events);
     setWarn('cal', p.errors.length ? `calendar: ${p.errors.join(', ')}` : '');
     if (p.photos.join() !== photos.join()) {
