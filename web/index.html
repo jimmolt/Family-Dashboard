@@ -422,7 +422,8 @@ window.addEventListener('keydown', e => { if (e.key === 'L' && e.shiftKey) askPa
       if (k && meta.private) key = await makeKey(passphrase() || ''); loadSchool(); loadLunch(); loadPrivate(); } } catch (e) {}
     loadLunch();
   }, 20 * 60e3);
-  setInterval(() => { const n = new Date(); if (n.getHours() === 3 && n.getMinutes() === 0) location.reload(); }, 60e3);
+  // (No in-page nightly reload: the Pi restarts the whole browser at 3:30 AM,
+  //  which frees all memory and waits for internet before reopening.)
 })();
 </script>
 </body>

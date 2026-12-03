@@ -93,5 +93,58 @@ sudo systemctl disable getty@tty1.service >/dev/null 2>&1 || true
 sudo systemctl set-default graphical.target
 sudo systemctl daemon-reload
 sudo systemctl enable kiosk.service
+
+echo "== Nightly browser restart + memory watchdog =="
+# Restart the browser at 3:30 AM every night (frees all memory).
+sudo tee /etc/systemd/system/kiosk-restart.service >/dev/null <<'EOF2'
+[Unit]
+Description=Restart the dashboard browser
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl restart kiosk.service
+EOF2
+sudo tee /etc/systemd/system/kiosk-restart.timer >/dev/null <<'EOF2'
+[Unit]
+Description=Restart the dashboard browser every night
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target
+EOF2
+# Every 5 minutes: if memory is nearly gone, restart the browser before it freezes.
+sudo tee /usr/local/bin/kiosk-watchdog >/dev/null <<'EOF2'
+#!/bin/sh
+avail_kb=$(awk '/MemAvailable/ {print $2}' /proc/meminfo)
+if [ "$avail_kb" -lt 120000 ]; then
+  logger -t kiosk-watchdog "Low memory (${avail_kb} kB free) - restarting browser"
+  systemctl restart kiosk.service
+fi
+EOF2
+sudo chmod 755 /usr/local/bin/kiosk-watchdog
+sudo tee /etc/systemd/system/kiosk-watchdog.service >/dev/null <<'EOF2'
+[Unit]
+Description=Restart the dashboard browser if memory runs low
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/kiosk-watchdog
+EOF2
+sudo tee /etc/systemd/system/kiosk-watchdog.timer >/dev/null <<'EOF2'
+[Unit]
+Description=Check the dashboard browser's memory every 5 minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+EOF2
+sudo systemctl daemon-reload
+sudo systemctl enable --now kiosk-restart.timer kiosk-watchdog.timer
 echo
 echo "Done. Reboot with:  sudo reboot"
