@@ -118,8 +118,10 @@ EOF2
 # Every 5 minutes: if memory is nearly gone, restart the browser before it freezes.
 sudo tee /usr/local/bin/kiosk-watchdog >/dev/null <<'EOF2'
 #!/bin/sh
+# Threshold = 10% of this board's memory (~95 MB on a 1 GB Pi 4, ~45 MB on a Zero 2 W)
 avail_kb=$(awk '/MemAvailable/ {print $2}' /proc/meminfo)
-if [ "$avail_kb" -lt 120000 ]; then
+limit_kb=$(awk '/MemTotal/ {print int($2/10)}' /proc/meminfo)
+if [ "$avail_kb" -lt "$limit_kb" ]; then
   logger -t kiosk-watchdog "Low memory (${avail_kb} kB free) - restarting browser"
   systemctl restart kiosk.service
 fi
